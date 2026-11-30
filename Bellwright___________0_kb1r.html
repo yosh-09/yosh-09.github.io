@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bellwright 見習い職業・雇用できる村一覧</title>
+  <!-- Tailwind CSS の読み込み -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Inter & Noto Sans JP) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              amber: '#d97706',
+              gold: '#f59e0b',
+              slate: '#0f172a',
+              card: '#1e293b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- メインコンテナ -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    
+    <!-- ヘッダーエリア -->
+    <header class="mb-8 border-b border-slate-800 pb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold tracking-wider uppercase mb-2">
+            <span>Bellwright 攻略データベース</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            見習い職業と雇用できる村一覧
+          </h1>
+          <p class="mt-1.5 text-sm text-slate-400">
+            研究台に配置する専門職（Apprentice）の担当研究領域と、募集可能な集落の検索・絞り込みができます。
+          </p>
+        </div>
+        
+        <!-- ステータス表示 -->
+        <div class="flex items-center gap-3 bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-3 shrink-0">
+          <div class="text-right">
+            <div class="text-xs text-slate-400">表示中の職業</div>
+            <div class="text-lg font-bold text-amber-400"><span id="visibleCount">9</span> <span class="text-xs font-normal text-slate-500">/ 9 職種</span></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 検索＆フィルターコントロールパネル -->
+    <section class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 sm:p-6 mb-6 backdrop-blur-sm shadow-xl">
+      <div class="flex flex-col lg:flex-row gap-4 justify-between">
+        
+        <!-- キーワード検索ボックス -->
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <svg class="h-5 w-5 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input 
+            type="text" 
+            id="searchInput" 
+            placeholder="職業名、英語名、研究内容（例：盾、武器、バッグ）で検索..." 
+            class="w-full pl-10 pr-10 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-all"
+          >
+          <button 
+            id="clearSearchBtn" 
+            class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-200"
+            title="検索をクリア"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- リセットボタン -->
+        <div class="flex items-center justify-end">
+          <button 
+            id="resetAllBtn" 
+            class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium rounded-xl border border-slate-700 transition-colors flex items-center gap-2 shrink-0"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>条件リセット</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 村ごとのフィルターチップ -->
+      <div class="mt-4 pt-4 border-t border-slate-800/80">
+        <div class="text-xs font-medium text-slate-400 mb-2.5 flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>集落（村）で絞り込み：</span>
+        </div>
+        <div id="villageFilters" class="flex flex-wrap gap-2">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- データテーブル表示エリア -->
+    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-950/90 border-b border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <th class="py-4 px-5 w-1/4 min-w-[200px]">職業名（英語名）</th>
+              <th class="py-4 px-5 w-2/5 min-w-[250px]">主な担当研究・解放要素</th>
+              <th class="py-4 px-5 w-1/3 min-w-[240px]">雇用できる村</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-800/70 text-sm">
+            <!-- JSで動的生成 -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 検索結果0件時のメッセージ -->
+      <div id="emptyState" class="hidden py-16 px-4 text-center">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-800 text-slate-400 mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h3 class="text-base font-medium text-slate-200">該当する職業が見つかりませんでした</h3>
+        <p class="mt-1 text-sm text-slate-400">検索キーワードを変更するか、村の絞り込みを解除してください。</p>
+      </div>
+    </div>
+
+    <!-- フッター注釈 -->
+    <footer class="mt-6 text-xs text-slate-500 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 px-1">
+      <p>※ テーブル内の村バッジをクリックしても、その村で絞り込むことができます。</p>
+      <p>※ 村を解放すると、募集枠に該当する見習い職人が補充されます。</p>
+    </footer>
+
+  </div>
+
+  <script>
+    // 職業データ定義
+    const professionsData = [
+      {
+        id: 1,
+        nameJa: "鍛冶屋",
+        nameEn: "Blacksmith",
+        research: "金属製の武器・防具、鍛冶関連施設",
+        villages: ["ヘイディーン", "ホーンディーン", "ブラックリッジプール"]
+      },
+      {
+        id: 2,
+        nameJa: "織り職人",
+        nameEn: "Weaver",
+        research: "布・革の防具（パデッド系など）、服飾関連",
+        villages: ["ヘイディーン", "ファーンワース"]
+      },
+      {
+        id: 3,
+        nameJa: "農夫",
+        nameEn: "Farmer",
+        research: "家畜小屋、森番の小屋、養蜂場",
+        villages: ["ヘイディーン", "ブラックリッジプール"]
+      },
+      {
+        id: 4,
+        nameJa: "木こり",
+        nameEn: "Woodsman",
+        research: "盾（ラウンドシールド等）、弓・矢、林業関連",
+        villages: ["パッドストウ", "ブラッドフォード", "ホーンディーン"]
+      },
+      {
+        id: 5,
+        nameJa: "大工",
+        nameEn: "Carpenter",
+        research: "上位建築物、大型生産施設、作業台",
+        villages: ["パッドストウ", "ブラックリッジプール"]
+      },
+      {
+        id: 6,
+        nameJa: "労働者",
+        nameEn: "Labourer",
+        research: "バックパック（所持重量増加）、採掘・物流系",
+        villages: ["ファーンワース", "ブラックリッジプール", "クラスミア"]
+      },
+      {
+        id: 7,
+        nameJa: "宿屋主人",
+        nameEn: "Innkeeper",
+        research: "食料袋、調理・酒場関連施設",
+        villages: ["ブラッドフォード", "クラスミア"]
+      },
+      {
+        id: 8,
+        nameJa: "治癒師",
+        nameEn: "Healer",
+        research: "回復薬、包帯、医療関連施設",
+        villages: ["ブラッドフォード", "ファーンワース", "ホーンディーン"]
+      },
+      {
+        id: 9,
+        nameJa: "猟師",
+        nameEn: "Hunter",
+        research: "狩猟小屋、皮なめし・狩猟関連技術",
+        villages: ["パッドストウ", "ファーンワース"]
+      }
+    ];
+
+    // 村ごとのバッジカラー設定（視認性向上）
+    const villageColors = {
+      "ヘイディーン": "bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25",
+      "パッドストウ": "bg-sky-500/15 text-sky-300 border-sky-500/30 hover:bg-sky-500/25",
+      "ブラッドフォード": "bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25",
+      "ファーンワース": "bg-purple-500/15 text-purple-300 border-purple-500/30 hover:bg-purple-500/25",
+      "ホーンディーン": "bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25",
+      "ブラックリッジプール": "bg-indigo-500/15 text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/25",
+      "クラスミア": "bg-teal-500/15 text-teal-300 border-teal-500/30 hover:bg-teal-500/25"
+    };
+
+    // 全村のリスト（登場順）
+    const allVillages = [
+      "すべて",
+      "ヘイディーン",
+      "パッドストウ",
+      "ブラッドフォード",
+      "ファーンワース",
+      "ホーンディーン",
+      "ブラックリッジプール",
+      "クラスミア"
+    ];
+
+    // 状態管理
+    let currentSearch = "";
+    let selectedVillage = "すべて";
+
+    // DOM要素の取得
+    const tableBody = document.getElementById("tableBody");
+    const villageFiltersContainer = document.getElementById("villageFilters");
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const resetAllBtn = document.getElementById("resetAllBtn");
+    const visibleCountEl = document.getElementById("visibleCount");
+    const emptyStateEl = document.getElementById("emptyState");
+
+    // 村フィルターボタンの描画
+    function renderVillageFilters() {
+      villageFiltersContainer.innerHTML = "";
+      allVillages.forEach(village => {
+        const isSelected = selectedVillage === village;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = village;
+        
+        if (isSelected) {
+          btn.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20 transition-all";
+        } else {
+          btn.className = "px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700/80 hover:bg-slate-700 hover:text-white transition-all";
+        }
+
+        btn.addEventListener("click", () => {
+          selectedVillage = village;
+          renderVillageFilters();
+          renderTable();
+        });
+
+        villageFiltersContainer.appendChild(btn);
+      });
+    }
+
+    // テーブルの描画
+    function renderTable() {
+      const query = currentSearch.trim().toLowerCase();
+
+      const filtered = professionsData.filter(item => {
+        // 村フィルター判定
+        const matchesVillage = selectedVillage === "すべて" || item.villages.includes(selectedVillage);
+        
+        // キーワード検索判定
+        const matchesQuery = !query || 
+          item.nameJa.toLowerCase().includes(query) ||
+          item.nameEn.toLowerCase().includes(query) ||
+          item.research.toLowerCase().includes(query) ||
+          item.villages.some(v => v.toLowerCase().includes(query));
+
+        return matchesVillage && matchesQuery;
+      });
+
+      visibleCountEl.textContent = filtered.length;
+      tableBody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        emptyStateEl.classList.remove("hidden");
+        return;
+      } else {
+        emptyStateEl.classList.add("hidden");
+      }
+
+      filtered.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-800/40 transition-colors group";
+
+        // 1列目：職業名
+        const tdName = document.createElement("td");
+        tdName.className = "py-4 px-5 align-middle";
+        tdName.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2">
+            <span class="font-bold text-base text-slate-100 group-hover:text-amber-400 transition-colors">${item.nameJa}</span>
+            <span class="text-xs font-medium text-slate-400">(${item.nameEn})</span>
+          </div>
+        `;
+
+        // 2列目：担当研究
+        const tdResearch = document.createElement("td");
+        tdResearch.className = "py-4 px-5 align-middle text-slate-300 leading-relaxed";
+        tdResearch.textContent = item.research;
+
+        // 3列目：雇用できる村（クリック可能なバッジ）
+        const tdVillages = document.createElement("td");
+        tdVillages.className = "py-4 px-5 align-middle";
+        const badgeWrapper = document.createElement("div");
+        badgeWrapper.className = "flex flex-wrap gap-1.5";
+
+        item.villages.forEach(village => {
+          const badge = document.createElement("button");
+          badge.type = "button";
+          const colorClass = villageColors[village] || "bg-slate-800 text-slate-300 border-slate-700";
+          const isCurrentFilter = selectedVillage === village;
+          
+          badge.className = `px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer ${colorClass} ${isCurrentFilter ? 'ring-2 ring-amber-400/80 font-bold' : ''}`;
+          badge.textContent = village;
+          badge.title = `「${village}」で絞り込む`;
+
+          badge.addEventListener("click", () => {
+            selectedVillage = (selectedVillage === village) ? "すべて" : village;
+            renderVillageFilters();
+            renderTable();
+          });
+
+          badgeWrapper.appendChild(badge);
+        });
+
+        tdVillages.appendChild(badgeWrapper);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdResearch);
+        tr.appendChild(tdVillages);
+        tableBody.appendChild(tr);
+      });
+    }
+
+    // イベントリスナー設定
+    searchInput.addEventListener("input", (e) => {
+      currentSearch = e.target.value;
+      if (currentSearch.length > 0) {
+        clearSearchBtn.classList.remove("hidden");
+      } else {
+        clearSearchBtn.classList.add("hidden");
+      }
+      renderTable();
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      currentSearch = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      searchInput.focus();
+      renderTable();
+    });
+
+    resetAllBtn.addEventListener("click", () => {
+      currentSearch = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      selectedVillage = "すべて";
+      renderVillageFilters();
+      renderTable();
+    });
+
+    // 初期描画
+    window.addEventListener("DOMContentLoaded", () => {
+      renderVillageFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>
