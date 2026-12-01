@@ -539,7 +539,21 @@
       return pin.url;
     }
 
+    function clampPan() {
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+      const w = (mapImg.naturalWidth || 1000) * scale;
+      const h = (mapImg.naturalHeight || 1414) * scale;
+      const minX = Math.min(0, vw - w);
+      const maxX = Math.max(0, vw - w);
+      const minY = Math.min(0, vh - h);
+      const maxY = Math.max(0, vh - h);
+      panX = Math.max(minX, Math.min(maxX, panX));
+      panY = Math.max(minY, Math.min(maxY, panY));
+    }
+
     function updateTransform() {
+      clampPan();
       stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
       const inv = Math.max(0.45, Math.min(1.4, 1 / Math.sqrt(scale)));
       stage.style.setProperty('--inv-scale', inv);
@@ -559,6 +573,7 @@
     }
 
     mapImg.onload = fitMapToViewport;
+    if (mapImg.complete && mapImg.naturalWidth) fitMapToViewport();
     window.addEventListener('resize', fitMapToViewport);
 
     // 地図画像ローカル変更
