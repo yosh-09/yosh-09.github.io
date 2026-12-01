@@ -366,6 +366,7 @@
         <input type="file" id="map-file-input" accept="image/*" hidden />
       </label>
       <button id="json-btn">📦 共有/JSON</button>
+      <button id="publish-btn">🌐 公開版を更新</button>
     </div>
   </header>
 
@@ -473,6 +474,26 @@
       <div class="btn-row">
         <button type="button" onclick="copyJson()">コピー</button>
         <button type="button" class="primary" onclick="importJson()">貼り付けたJSONを読み込む</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 公開版更新モーダル -->
+  <div id="publish-modal" class="modal-backdrop">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('publish-modal')">✕</button>
+      <h2>公開版を更新</h2>
+      <p style="font-size:12px;color:var(--text-sub);margin-bottom:8px;">
+        今この端末にあるピンを、全員が見られる公開版にします。反映まで約1分かかります。トークンはこの端末の中にだけ保存され、公開されることはありません。
+      </p>
+      <div class="form-group">
+        <label>GitHubトークン</label>
+        <input type="password" id="gh-token-input" placeholder="github_pat_..." autocomplete="off" />
+      </div>
+      <p id="publish-status" style="font-size:12px;color:var(--text-sub);margin-bottom:8px;"></p>
+      <div class="btn-row">
+        <button type="button" onclick="clearToken()">トークンを消す</button>
+        <button type="button" class="primary" onclick="publishPins()">公開版を更新する</button>
       </div>
     </div>
   </div>
@@ -737,6 +758,88 @@
         alert('ピンデータを合体しました！');
       } catch (e) {
         alert('JSONの形式が正しくありません。');
+      }
+    }
+
+    // 公開版ピン（pins.json）の読み込み：この端末に保存済みピンが無い場合だけ公開版を表示
+    fetch('pins.json', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data) && !localStorage.getItem(STORAGE_KEY)) {
+          pins = data;
+          renderPins();
+        }
+      })
+      .catch(() => {});
+
+    // 公開版の更新（GitHub API経由で pins.json を書き換える）
+    const TOKEN_KEY = 'leonida_gh_token';
+    const GH_CONTENTS_URL = 'https://api.github.com/repos/yosh-09/yosh-09.github.io/contents/pins.json';
+
+    document.getElementById('publish-btn').addEventListener('click', () => {
+      const saved = localStorage.getItem(TOKEN_KEY) || '';
+      document.getElementById('gh-token-input').value = saved;
+      document.getElementById('publish-status').textContent = saved
+        ? 'トークン設定済みです。そのまま「公開版を更新する」を押せます。'
+        : 'トークンが未設定です。GitHubで作ったトークンを貼り付けてください。';
+      document.getElementById('publish-modal').classList.add('open');
+    });
+
+    function clearToken() {
+      localStorage.removeItem(TOKEN_KEY);
+      document.getElementById('gh-token-input').value = '';
+      document.getElementById('publish-status').textContent = 'トークンを消しました。';
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach((b) => (bin += String.fromCharCode(b)));
+      return btoa(bin);
+    }
+
+    async function publishPins() {
+      const status = document.getElementById('publish-status');
+      const token = document.getElementById('gh-token-input').value.trim();
+      if (!token) {
+        status.textContent = 'トークンを入力してください。';
+        return;
+      }
+      localStorage.setItem(TOKEN_KEY, token);
+      status.textContent = '更新中...';
+      const headers = {
+        Authorization: 'Bearer ' + token,
+        Accept: 'application/vnd.github+json'
+      };
+      try {
+        let sha = null;
+        const getRes = await fetch(GH_CONTENTS_URL, { headers });
+        if (getRes.ok) {
+          const info = await getRes.json();
+          sha = info.sha;
+        } else if (getRes.status === 401 || getRes.status === 403) {
+          status.textContent = 'トークンが違うか、権限が足りません。トークンを確認してください。';
+          return;
+        }
+        const body = {
+          message: '公開ピンを更新',
+          content: utf8ToBase64(JSON.stringify(pins, null, 2))
+        };
+        if (sha) body.sha = sha;
+        const putRes = await fetch(GH_CONTENTS_URL, {
+          method: 'PUT',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (putRes.ok) {
+          status.textContent = '更新しました！約1分で全員に反映されます。';
+        } else if (putRes.status === 401 || putRes.status === 403) {
+          status.textContent = 'トークンが違うか、権限が足りません。トークンを確認してください。';
+        } else {
+          status.textContent = '更新に失敗しました（' + putRes.status + '）。時間をおいて試してください。';
+        }
+      } catch (e) {
+        status.textContent = '通信に失敗しました。電波の良い場所で試してください。';
       }
     }
 
