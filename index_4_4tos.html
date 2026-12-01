@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Leonida Photo & Shorts Map</title>
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --panel-bg: #131a2a;
+      --border: #26324d;
+      --accent: #ff2e93;
+      --accent-2: #00e5ff;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+    header {
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+    .brand span {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button, .file-btn {
+      background: #1e293b;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover, .file-btn:hover {
+      background: #28354d;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary.active {
+      background: #00c853;
+      border-color: #00c853;
+    }
+    #map-viewport {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: #07131f;
+      touch-action: none;
+      cursor: grab;
+    }
+    #map-viewport:active {
+      cursor: grabbing;
+    }
+    #map-viewport.adding-mode {
+      cursor: crosshair;
+    }
+    #map-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    #map-image {
+      display: block;
+      width: 1000px;
+      height: 1414px;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -100%) scale(var(--inv-scale, 1));
+      transform-origin: bottom center;
+      cursor: pointer;
+      z-index: 5;
+      transition: filter 0.15s;
+    }
+    .pin:hover {
+      z-index: 15;
+      filter: brightness(1.1);
+    }
+    .pin-card {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2.5px solid var(--accent);
+      background: #0f172a;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+      position: relative;
+    }
+    .pin-card.photo {
+      border-color: var(--accent-2);
+    }
+    .pin-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .pin-badge {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .pin-tip {
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 8px solid var(--accent);
+      margin: 0 auto;
+    }
+    .pin-card.photo + .pin-tip {
+      border-top-color: var(--accent-2);
+    }
+    .zoom-controls {
+      position: absolute;
+      right: 14px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 15;
+    }
+    .zoom-controls button {
+      width: 38px;
+      height: 38px;
+      justify-content: center;
+      font-size: 16px;
+      background: rgba(19, 26, 42, 0.92);
+      backdrop-filter: blur(6px);
+    }
+    .hint-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(19, 26, 42, 0.92);
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      z-index: 15;
+      display: none;
+      white-space: nowrap;
+    }
+    .hint-banner.show {
+      display: block;
+    }
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 18px;
+      position: relative;
+      user-select: text;
+    }
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      justify-content: center;
+      border-radius: 50%;
+    }
+    .shorts-frame-wrap {
+      width: 100%;
+      max-width: 270px;
+      aspect-ratio: 9 / 16;
+      margin: 0 auto 14px;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .shorts-frame-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .photo-frame-wrap {
+      width: 100%;
+      margin-bottom: 14px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .photo-frame-wrap img {
+      width: 100%;
+      display: block;
+    }
+    .meta-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 11px;
+    }
+    .tag {
+      background: rgba(255, 46, 147, 0.16);
+      color: #ff77b7;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .tag.loc {
+      background: rgba(0, 229, 255, 0.14);
+      color: #67e8f9;
+    }
+    .modal h2 {
+      font-size: 16px;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #0d1322;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .info-label {
+      color: var(--text-sub);
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+    .memo-box {
+      background: #0d1322;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+    }
+    .ext-link {
+      display: block;
+      text-align: center;
+      background: #2563eb;
+      color: #fff;
+      text-decoration: none;
+      padding: 9px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    /* Form */
+    .form-group {
+      margin-bottom: 11px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      background: #0d1322;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .form-group textarea {
+      min-height: 72px;
+      resize: vertical;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">📍 <span>LEONIDA PHOTO & SHORTS MAP</span></div>
+    <div class="toolbar">
+      <button id="toggle-add-btn" class="primary">＋ ピンを追加</button>
+      <label class="file-btn">
+        🗺️ 地図画像変更
+        <input type="file" id="map-file-input" accept="image/*" hidden />
+      </label>
+      <button id="json-btn">📦 共有/JSON</button>
+    </div>
+  </header>
+
+  <div id="map-viewport">
+    <div id="add-hint" class="hint-banner">地図上の撮影場所をクリック/タップしてピンを配置</div>
+    <div id="map-stage">
+      <img id="map-image" src="1000002173.jpg" alt="Leonida Map" />
+      <div id="pins-layer"></div>
+    </div>
+    <div class="zoom-controls">
+      <button id="zoom-in" title="拡大">＋</button>
+      <button id="zoom-out" title="縮小">－</button>
+      <button id="zoom-reset" title="全体表示">⟲</button>
+    </div>
+  </div>
+
+  <!-- 詳細・動画再生モーダル -->
+  <div id="detail-modal" class="modal-backdrop">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('detail-modal')">✕</button>
+      <div id="detail-media"></div>
+      <div class="meta-tags">
+        <span id="detail-type-tag" class="tag">YouTube Shorts</span>
+        <span id="detail-area-tag" class="tag loc">Grassrivers</span>
+      </div>
+      <h2 id="detail-title"></h2>
+      <div class="info-grid">
+        <div>
+          <div class="info-label">時間帯 / 天候</div>
+          <div id="detail-weather"></div>
+        </div>
+        <div>
+          <div class="info-label">マップ座標</div>
+          <div id="detail-coords"></div>
+        </div>
+        <div>
+          <div class="info-label">撮影者 / SNS ID</div>
+          <div id="detail-author"></div>
+        </div>
+      </div>
+      <div class="info-label" style="margin-bottom:4px;">撮影メモ・カメラのコツ</div>
+      <div id="detail-memo" class="memo-box"></div>
+      <a id="detail-ext-link" class="ext-link" href="#" target="_blank" rel="noopener noreferrer">YouTube / SNSで直接開く ↗</a>
+    </div>
+  </div>
+
+  <!-- ピン追加モーダル -->
+  <div id="add-modal" class="modal-backdrop">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
+      <h2>新しい撮影ピンを登録</h2>
+      <form id="pin-form">
+        <input type="hidden" id="pin-x" />
+        <input type="hidden" id="pin-y" />
+        <div class="form-group">
+          <label>種類</label>
+          <select id="pin-type">
+            <option value="shorts">YouTube Shorts（縦型動画）</option>
+            <option value="photo">ゲーム内フォト（画像URL）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>タイトル</label>
+          <input type="text" id="pin-title" placeholder="例：ワニに襲われるNPCの決定的瞬間" required />
+        </div>
+        <div class="form-group">
+          <label>エリア名</label>
+          <input type="text" id="pin-area" placeholder="例：Grassrivers / Vice Beach" />
+        </div>
+        <div class="form-group">
+          <label>YouTube Shorts URL または 画像URL</label>
+          <input type="text" id="pin-url" placeholder="https://youtube.com/shorts/..." required />
+        </div>
+        <div class="form-group">
+          <label>時間帯 / 天候</label>
+          <input type="text" id="pin-weather" placeholder="例：14:20 / 晴れ・湿気あり" />
+        </div>
+        <div class="form-group">
+          <label>撮影者 / SNS ID</label>
+          <input type="text" id="pin-author" placeholder="例：@yosh-09" />
+        </div>
+        <div class="form-group">
+          <label>撮影メモ・カメラのコツ</label>
+          <textarea id="pin-memo" placeholder="立ち位置やカメラ設定などをメモ"></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" onclick="closeModal('add-modal')">キャンセル</button>
+          <button type="submit" class="primary">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JSON共有モーダル -->
+  <div id="json-modal" class="modal-backdrop">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('json-modal')">✕</button>
+      <h2>ピンデータのJSON書き出し・合体</h2>
+      <p style="font-size:12px;color:var(--text-sub);margin-bottom:8px;">
+        下のJSONをコピーしてSNSで送ったり、他の人のJSONを貼り付けて「読み込む」を押すと地図に合体できます。
+      </p>
+      <div class="form-group">
+        <textarea id="json-textarea" style="min-height:180px;font-family:monospace;font-size:11px;"></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" onclick="copyJson()">コピー</button>
+        <button type="button" class="primary" onclick="importJson()">貼り付けたJSONを読み込む</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'leonida_photo_pins_v1';
+
+    const DEFAULT_PINS = [
+      {
+        id: 'sample-1',
+        type: 'shorts',
+        title: 'ワニに襲われるNPCの決定的瞬間（Grassrivers湿地帯）',
+        area: 'Grassrivers',
+        url: 'https://youtube.com/shorts/7u6yE6nRt0s?si=p0MeRZHVDqhgbiQm',
+        weather: '14:20 / 晴れ・湿気あり',
+        author: '@yosh-09',
+        memo: '湿地帯の浅瀬に近づくと野生のワニが潜んでいます。少し離れた土手からズームで狙うのが安全。',
+        x: 44.5,
+        y: 65.2
+      }
+    ];
+
+    let pins = [];
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      pins = saved ? JSON.parse(saved) : [...DEFAULT_PINS];
+    } catch (e) {
+      pins = [...DEFAULT_PINS];
+    }
+
+    const viewport = document.getElementById('map-viewport');
+    const stage = document.getElementById('map-stage');
+    const mapImg = document.getElementById('map-image');
+    const pinsLayer = document.getElementById('pins-layer');
+    const toggleAddBtn = document.getElementById('toggle-add-btn');
+    const addHint = document.getElementById('add-hint');
+
+    let scale = 1;
+    let panX = 0;
+    let panY = 0;
+    let isAddingMode = false;
+
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const clean = url.trim();
+      const patterns = [
+        /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/i,
+        /youtu\.be\/([a-zA-Z0-9_-]{11})/i,
+        /youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/i,
+        /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/i
+      ];
+      for (const re of patterns) {
+        const m = clean.match(re);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
+
+    function getThumbUrl(pin) {
+      if (pin.type === 'shorts') {
+        const vid = extractYouTubeId(pin.url);
+        if (vid) return `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+      }
+      return pin.url;
+    }
+
+    function updateTransform() {
+      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      const inv = Math.max(0.45, Math.min(1.4, 1 / Math.sqrt(scale)));
+      stage.style.setProperty('--inv-scale', inv);
+    }
+
+    function fitMapToViewport() {
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+      const mw = mapImg.naturalWidth || 1000;
+      const mh = mapImg.naturalHeight || 1414;
+      mapImg.style.width = mw + 'px';
+      mapImg.style.height = mh + 'px';
+      scale = Math.min(vw / mw, vh / mh) * 0.95;
+      panX = (vw - mw * scale) / 2;
+      panY = (vh - mh * scale) / 2;
+      updateTransform();
+    }
+
+    mapImg.onload = fitMapToViewport;
+    window.addEventListener('resize', fitMapToViewport);
+
+    // 地図画像ローカル変更
+    document.getElementById('map-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      mapImg.src = URL.createObjectURL(file);
+    });
+
+    // ドラッグ＆ドロップで地図画像変更
+    viewport.addEventListener('dragover', (e) => e.preventDefault());
+    viewport.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        mapImg.src = URL.createObjectURL(file);
+      }
+    });
+
+    function renderPins() {
+      pinsLayer.innerHTML = '';
+      pins.forEach((pin) => {
+        const el = document.createElement('div');
+        el.className = 'pin';
+        el.style.left = pin.x + '%';
+        el.style.top = pin.y + '%';
+        const isPhoto = pin.type === 'photo';
+        el.innerHTML = `
+          <div class="pin-card ${isPhoto ? 'photo' : ''}">
+            <img src="${getThumbUrl(pin)}" alt="${pin.title}" loading="lazy" />
+            <span class="pin-badge">${isPhoto ? '📷' : '▶'}</span>
+          </div>
+          <div class="pin-tip"></div>
+        `;
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (isAddingMode) return;
+          openDetailModal(pin);
+        });
+        pinsLayer.appendChild(el);
+      });
+    }
+
+    function openDetailModal(pin) {
+      const mediaEl = document.getElementById('detail-media');
+      if (pin.type === 'shorts') {
+        const vid = extractYouTubeId(pin.url);
+        if (vid) {
+          mediaEl.innerHTML = `
+            <div class="shorts-frame-wrap">
+              <iframe
+                src="https://www.youtube.com/embed/${vid}?autoplay=1&playsinline=1&rel=0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen>
+              </iframe>
+            </div>
+          `;
+        } else {
+          mediaEl.innerHTML = '';
+        }
+      } else {
+        mediaEl.innerHTML = `
+          <div class="photo-frame-wrap">
+            <img src="${pin.url}" alt="${pin.title}" />
+          </div>
+        `;
+      }
+
+      document.getElementById('detail-type-tag').textContent = pin.type === 'shorts' ? '▶ YouTube Shorts' : '📷 Photo';
+      document.getElementById('detail-area-tag').textContent = '📍 ' + (pin.area || 'Leonida');
+      document.getElementById('detail-title').textContent = pin.title;
+      document.getElementById('detail-weather').textContent = pin.weather || '-';
+      document.getElementById('detail-coords').textContent = `X: ${pin.x.toFixed(1)}% / Y: ${pin.y.toFixed(1)}%`;
+      document.getElementById('detail-author').textContent = pin.author || '-';
+      document.getElementById('detail-memo').textContent = pin.memo || 'メモなし';
+      document.getElementById('detail-ext-link').href = pin.url;
+      document.getElementById('detail-modal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      if (id === 'detail-modal') {
+        document.getElementById('detail-media').innerHTML = '';
+      }
+    }
+
+    // ピン追加モード切替
+    toggleAddBtn.addEventListener('click', () => {
+      isAddingMode = !isAddingMode;
+      toggleAddBtn.classList.toggle('active', isAddingMode);
+      toggleAddBtn.textContent = isAddingMode ? '✕ キャンセル' : '＋ ピンを追加';
+      viewport.classList.toggle('adding-mode', isAddingMode);
+      addHint.classList.toggle('show', isAddingMode);
+    });
+
+    function handleMapClick(clientX, clientY) {
+      if (!isAddingMode) return;
+      const rect = mapImg.getBoundingClientRect();
+      const xPct = ((clientX - rect.left) / rect.width) * 100;
+      const yPct = ((clientY - rect.top) / rect.height) * 100;
+      if (xPct < 0 || xPct > 100 || yPct < 0 || yPct > 100) return;
+
+      document.getElementById('pin-x').value = xPct.toFixed(2);
+      document.getElementById('pin-y').value = yPct.toFixed(2);
+      document.getElementById('add-modal').classList.add('open');
+
+      isAddingMode = false;
+      toggleAddBtn.classList.remove('active');
+      toggleAddBtn.textContent = '＋ ピンを追加';
+      viewport.classList.remove('adding-mode');
+      addHint.classList.remove('show');
+    }
+
+    document.getElementById('pin-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newPin = {
+        id: 'pin-' + Date.now(),
+        type: document.getElementById('pin-type').value,
+        title: document.getElementById('pin-title').value,
+        area: document.getElementById('pin-area').value,
+        url: document.getElementById('pin-url').value.trim(),
+        weather: document.getElementById('pin-weather').value,
+        author: document.getElementById('pin-author').value,
+        memo: document.getElementById('pin-memo').value,
+        x: parseFloat(document.getElementById('pin-x').value),
+        y: parseFloat(document.getElementById('pin-y').value)
+      };
+      pins.push(newPin);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(pins));
+      renderPins();
+      e.target.reset();
+      closeModal('add-modal');
+    });
+
+    // JSON共有
+    document.getElementById('json-btn').addEventListener('click', () => {
+      document.getElementById('json-textarea').value = JSON.stringify(pins, null, 2);
+      document.getElementById('json-modal').classList.add('open');
+    });
+
+    function copyJson() {
+      const ta = document.getElementById('json-textarea');
+      ta.select();
+      navigator.clipboard?.writeText(ta.value);
+      alert('JSONをコピーしました！');
+    }
+
+    function importJson() {
+      try {
+        const imported = JSON.parse(document.getElementById('json-textarea').value);
+        if (!Array.isArray(imported)) throw new Error();
+        const existingIds = new Set(pins.map(p => p.id));
+        imported.forEach(item => {
+          if (!existingIds.has(item.id)) {
+            pins.push(item);
+          }
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(pins));
+        renderPins();
+        closeModal('json-modal');
+        alert('ピンデータを合体しました！');
+      } catch (e) {
+        alert('JSONの形式が正しくありません。');
+      }
+    }
+
+    // ズーム・パン操作（マウス＆スマホ2本指ピンチ対応）
+    function zoomAt(factor, cx, cy) {
+      const newScale = Math.max(0.25, Math.min(5, scale * factor));
+      const ratio = newScale / scale;
+      panX = cx - (cx - panX) * ratio;
+      panY = cy - (cy - panY) * ratio;
+      scale = newScale;
+      updateTransform();
+    }
+
+    document.getElementById('zoom-in').addEventListener('click', () => {
+      zoomAt(1.3, viewport.clientWidth / 2, viewport.clientHeight / 2);
+    });
+    document.getElementById('zoom-out').addEventListener('click', () => {
+      zoomAt(1 / 1.3, viewport.clientWidth / 2, viewport.clientHeight / 2);
+    });
+    document.getElementById('zoom-reset').addEventListener('click', fitMapToViewport);
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      zoomAt(factor, e.clientX - rect.left, e.clientY - rect.top);
+    }, { passive: false });
+
+    let isDragging = false;
+    let dragMoved = false;
+    let startX = 0;
+    let startY = 0;
+    let initialPinchDist = 0;
+    let initialScale = 1;
+
+    viewport.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      dragMoved = false;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      dragMoved = true;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      updateTransform();
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      if (!dragMoved) {
+        handleMapClick(e.clientX, e.clientY);
+      }
+    });
+
+    viewport.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        dragMoved = false;
+        startX = e.touches[0].clientX - panX;
+        startY = e.touches[0].clientY - panY;
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        initialPinchDist = Math.hypot(dx, dy);
+        initialScale = scale;
+      }
+    }, { passive: false });
+
+    viewport.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 1 && isDragging) {
+        dragMoved = true;
+        panX = e.touches[0].clientX - startX;
+        panY = e.touches[0].clientY - startY;
+        updateTransform();
+      } else if (e.touches.length === 2 && initialPinchDist > 0) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        const rect = viewport.getBoundingClientRect();
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+        const targetScale = Math.max(0.25, Math.min(5, initialScale * (dist / initialPinchDist)));
+        const ratio = targetScale / scale;
+        panX = midX - (midX - panX) * ratio;
+        panY = midY - (midY - panY) * ratio;
+        scale = targetScale;
+        updateTransform();
+      }
+    }, { passive: false });
+
+    viewport.addEventListener('touchend', (e) => {
+      if (isDragging && !dragMoved && e.changedTouches.length === 1) {
+        handleMapClick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }
+      if (e.touches.length < 2) {
+        initialPinchDist = 0;
+      }
+      if (e.touches.length === 0) {
+        isDragging = false;
+      }
+    });
+
+    renderPins();
+    fitMapToViewport();
+  </script>
+</body>
+</html>
