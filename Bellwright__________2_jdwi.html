@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bellwright 攻略ロードマップ：パドストー解放＆木こり採用まで</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+        },
+        colors: {
+          abyss: '#090514',
+          void: '#130b29',
+          royal: '#2a1454',
+          gold: '#fbbf24',
+          magenta: '#ec4899',
+        },
+        boxShadow: {
+          'glow-purple': '0 0 24px rgba(168, 85, 247, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25)',
+          'glow-card': '0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(216, 180, 254, 0.15)',
+          'glow-bar': '0 0 12px rgba(236, 72, 153, 0.85)',
+        }
+      }
+    }
+  }
+</script>
+</head>
+<body class="bg-[radial-gradient(circle_at_top_center,#2a1454_0%,#130b29_55%,#090514_100%)] bg-fixed text-purple-100 font-sans leading-relaxed m-0 pt-3.5 px-3 pb-10 text-[15px] min-h-screen antialiased">
+
+<!-- モバイル最適化メインコンテナ -->
+<div class="max-w-[600px] mx-auto">
+
+  <!-- クエストヘッダー -->
+  <header class="bg-gradient-to-br from-purple-900 via-purple-700 to-pink-700 border border-fuchsia-400/50 shadow-glow-purple text-white py-4 px-4 rounded-xl mb-3.5 relative overflow-hidden">
+    <div class="absolute -top-10 -right-10 w-44 h-44 bg-[radial-gradient(circle,rgba(255,255,255,0.22)_0%,transparent_70%)] pointer-events-none"></div>
+    <span class="inline-block text-[11px] font-extrabold tracking-widest uppercase text-amber-400 bg-[#0f0720]/60 border border-amber-400/45 py-0.5 px-2 rounded mb-1.5">
+      MAIN QUEST ROADMAP
+    </span>
+    <h1 class="m-0 mb-1 text-xl font-black leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
+      Bellwright 攻略ロードマップ
+    </h1>
+    <p class="m-0 text-xs text-fuchsia-200">
+      現在：ハーンディーン解放済 ／ 織り職人雇用済（T2防具研究中）
+    </p>
+  </header>
+
+  <!-- 最終ゴール＆達成率プログレスバー -->
+  <div class="bg-gradient-to-r from-purple-950/80 to-[#311052]/90 border border-amber-400/45 border-l-4 border-l-amber-400 shadow-lg py-3 px-3.5 rounded-lg mb-4 text-sm text-amber-100">
+    <div class="flex items-start gap-1.5">
+      <span class="shrink-0">🏆</span>
+      <div>
+        <strong class="text-amber-400">最終ゴール：</strong>パドストー解放 → 専門職「木こり」採用＆配置
+      </div>
+    </div>
+    <!-- プログレスゲージ -->
+    <div class="mt-2.5 bg-[#0a0518]/80 rounded-full h-2.5 overflow-hidden border border-purple-400/30">
+      <div id="progressBar" class="h-full w-0 bg-gradient-to-r from-purple-500 via-pink-500 to-amber-400 shadow-glow-bar transition-all duration-300 ease-out rounded-full"></div>
+    </div>
+    <div class="flex justify-between items-center mt-1.5">
+      <button type="button" id="resetBtn" class="text-[11px] text-purple-300/70 hover:text-pink-300 underline cursor-pointer bg-transparent border-0 p-0">
+        チェックをリセット
+      </button>
+      <div id="progressText" class="text-xs font-bold text-purple-200">
+        達成率: 0% (0 / 9)
+      </div>
+    </div>
+  </div>
+
+  <!-- フェーズ1：同時進行 -->
+  <details class="group bg-[#1c1334]/90 border border-purple-500/35 rounded-xl mb-3.5 shadow-glow-card overflow-hidden backdrop-blur-md" open>
+    <summary class="list-none py-3.5 px-4 cursor-pointer flex items-center justify-between gap-2.5 bg-gradient-to-br from-[#3b1970]/80 to-[#1e103d]/95 hover:from-[#4c1d95]/90 hover:to-[#2e165c]/95 group-open:border-b group-open:border-purple-400/30 select-none [&::-webkit-details-marker]:hidden transition-colors">
+      <div class="flex flex-col gap-1.5">
+        <span class="inline-block self-start bg-gradient-to-r from-pink-600 to-purple-600 text-white font-extrabold text-[11px] tracking-wider py-0.5 px-2.5 rounded shadow-[0_0_10px_rgba(219,39,119,0.55)]">
+          PHASE 01 // 同時進行
+        </span>
+        <span class="text-[1.04rem] font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
+          研究・料理準備＆パドストー信頼稼ぎ
+        </span>
+      </div>
+      <span class="text-sm text-purple-300 transition-transform duration-200 group-open:rotate-180 shrink-0">
+        ▼
+      </span>
+    </summary>
+
+    <div class="p-4">
+      <p class="text-xs text-purple-200 bg-purple-950/50 border border-purple-500/25 py-2 px-3 rounded-lg mt-0 mb-3.5">
+        内政担当（レーンA）と外征担当（レーンB）の2手に分かれて並行攻略します。
+      </p>
+
+      <!-- レーンA：内政・武具研究・料理準備 -->
+      <div class="border border-purple-500/30 rounded-lg p-3 mb-3.5 bg-[#140d26]/80">
+        <div class="text-sm font-bold text-amber-400 mb-2 pb-1.5 border-b border-purple-500/25 flex items-center gap-1.5">
+          <span>⚔️</span>
+          <span>レーンA：内政・武具研究・料理準備</span>
+        </div>
+        <ul class="list-none p-0 m-0 divide-y divide-dashed divide-purple-500/25">
+          <li class="py-2.5 first:pt-1 flex items-start gap-3">
+            <input type="checkbox" id="t1-1" class="task-cb mt-0.5 w-5 h-5 shrink-0 accent-purple-400 cursor-pointer rounded">
+            <label for="t1-1" class="cursor-pointer select-none transition-opacity">
+              ハーンディーンで<strong class="text-fuchsia-300">鍛冶屋</strong>を採用し、T2最終強化武器の研究を進める（織り職人のT2防具研究と並行）
+            </label>
+          </li>
+          <li class="py-2.5 flex items-start gap-3">
+            <input type="checkbox" id="t1-2" class="task-cb mt-0.5 w-5 h-5 shrink-0 accent-purple-400 cursor-pointer rounded">
+            <label for="t1-2" class="cursor-pointer select-none transition-opacity">
+              プレイヤー2人＋同行コンパニオン全員分のT2武器・盾・防具を揃える
+            </label>
+          </li>
+          <li class="py-2.5 last:pb-1 flex items-start gap-3">
+            <input type="checkbox" id="t1-3" class="task-cb mt-0.5 w-5 h-5 shrink-0 accent-purple-400 cursor-pointer rounded">
+            <label for="t1-3" class="cursor-pointer select-none transition-opacity">
+              畑での野菜確保・採集を進め、戦闘用料理3種を人数分ストックする
+            </label>
+          </li>
+        </ul>
+
+        <!-- 補足：戦闘用料理3種 -->
+        <div class="bg-gradient-to-br from-[#43147a]/50 to-[#230e44]/70 border-l-[3px] border-l-pink-500 py-2.5 px-3 rounded-r-lg mt-3 text-[0.85rem] text-purple-100">
+          <strong class="text-pink-400">🍖 戦闘用料理3種（T2設備まで・食べる順）</strong><br>
+          シチュー2種の重ねがけで<strong class="text-pink-300">戦闘能力+30%</strong>。一番腹持ちの良い燻製肉から順に食べるとバフが切れにくくなります。
+
+          <div class="bg-[#0f0820]/80 border border-purple-400/30 rounded-lg py-2 px-2.5 mt-2 text-xs leading-relaxed">
+            <div class="font-bold text-amber-400 mb-0.5">① 大きな燻製肉の塊（燻製ラック）</div>
+            <div>効果：HP上限UP・腹持ちが非常に良い</div>
+            <div class="text-purple-200">素材：大きな生肉の塊 ×1</div>
+          </div>
+
+          <div class="bg-[#0f0820]/80 border border-purple-400/30 rounded-lg py-2 px-2.5 mt-2 text-xs leading-relaxed">
+            <div class="font-bold text-amber-400 mb-0.5">② 上等な肉シチュー（調理用の釜）</div>
+            <div>効果：<strong class="text-sky-400">戦闘能力 +20%</strong>・HP/スタミナ大幅UP</div>
+            <div class="text-purple-200">素材：生肉 ×1、キノコ ×1、ニンニク ×1、水 ×1</div>
+          </div>
+
+          <div class="bg-[#0f0820]/80 border border-purple-400/30 rounded-lg py-2 px-2.5 mt-2 text-xs leading-relaxed">
+            <div class="font-bold text-amber-400 mb-0.5">③ 肉シチュー（調理用の釜）</div>
+            <div>効果：<strong class="text-sky-400">戦闘能力 +10%</strong>・HP/スタミナUP</div>
+            <div class="text-purple-200">素材：生肉 ×1、タマネギ ×1、ジャガイモ ×1、水 ×1</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- レーンB：外征・パドストーの信頼度上げ -->
+      <div class="border border-purple-500/30 rounded-lg p-3 bg-[#140d26]/80">
+        <div class="text-sm font-bold text-amber-400 mb-2 pb-1.5 border-b border-purple-500/25 flex items-center gap-1.5">
+          <span>🧭</span>
+          <span>レーンB：外征・パドストーの信頼度上げ</span>
+        </div>
+        <ul class="list-none p-0 m-0 divide-y divide-dashed divide-purple-500/25">
+          <li class="py-2.5 first:pt-1 flex items-start gap-3">
+            <input type="checkbox" id="t1-4" class="task-cb mt-0.5 w-5 h-5 shrink-0 accent-purple-400 cursor-pointer rounded">
+            <label for="t1-4" class="cursor-pointer select-none transition-opacity">
+              パドストー付近に<strong class="text-fuchsia-300">トラベルポスト（標識）</strong>を設置して移動・補給線を確保する
+            </label>
+          </li>
+          <li class="py-2.5 last:pb-1 flex items-start gap-3">
+            <input type="checkbox" id="t1-5" class="task-cb mt-0.5 w-5 h-5 shrink-0 accent-purple-400 cursor-pointer rounded">
+            <label for="t1-5" class="cursor-pointer select-none transition-opacity">
+              クエスト消化・周辺の山賊キャンプ討伐・納品アイテム寄贈で信頼度を<strong class="text-fuchsia-300">「守護者」</strong>まで上げる
+            </label>
+          </li>
+        </ul>
+
+        <div class="bg-gradient-to-br from-[#43147a]/50 to-[#230e44]/70 border-l-[3px] border-l-pink-500 py-2.5 px-3 rounded-r-lg mt-3 text-[0.85rem] text-purple-100">
+          <strong class="text-pink-400">💡 信頼稼ぎのポイント：</strong>解放前の村では、コインや動物の牙・角・皮などの余剰アイテムを納品・寄贈することでも信頼を稼げます。要求素材が重すぎる依頼は後回しでOKです。
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- フェーズ2：村の鐘楼の先行建設 -->
+  <details class="group bg-[#1c1334]/90 border border-purple-500/35 rounded-xl mb-3.5 shadow-glow-card overflow-hidden backdrop-blur-md">
+    <summary class="list-none py-3.5 px-4 cursor-pointer flex items-center justify-between gap-2.5 bg-gradient-to-br from-[#3b1970]/80 to-[#1e103d]/95 hover:from-[#4c1d95]/90 hover:to-[#2e165c]/95 group-open:border-b group-open:border-purple-400/30 select-none [&::-webkit-details-marker]:hidden transition-colors">
+      <div class="flex flex-col gap-1.5">
+        <span class="inline-block self-start bg-gradient-to-r from-violet-600 to-purple-500 text-white font-extrabold text-[11px] tracking-wider py-0.5 px-2.5 rounded shadow-[0_0_10px_rgba(168,85,247,0.5)]">
+          PHASE 02 // 先行ビルド
+        </span>
+        <span class="text-[1.04rem] font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
+          村の鐘楼の先行建設
+        </span>
+      </div>
+      <span class="text-sm text-purple-300 transition-transform duration-200 group-open:rotate-180 shrink-0">
+        ▼
+      </span>
+    </summary>
+
+    <div class="p-4">
+      <p class="text-xs text-purple-200 bg-purple-950/50 border border-purple-500/25 py-2 px-3 rounded-lg mt-0 mb-3">
+        フェーズ1の「レーンB（信頼度上げ）」が完了したらすぐ進められます（武具や料理が揃い切っていなくてもOK）。
+      </p>
+      <ul class="list-none p-0 m-0">
+        <li class="py-1 flex items-start gap-3">
+          <input type="checkbox" id="t2-1" class="task-cb mt-0.5 w-5 h-5 shrink-0 accent-purple-400 cursor-pointer rounded">
+          <label for="t2-1" class="cursor-pointer select-none transition-opacity">
+            パドストーに<strong class="text-fuchsia-300">村の鐘楼</strong>を建設する（※まだ鳴らさない）
+          </label>
+        </li>
+      </ul>
+      <div class="bg-gradient-to-br from-[#43147a]/50 to-[#230e44]/70 border-l-[3px] border-l-pink-500 py-2.5 px-3 rounded-r-lg mt-3 text-[0.85rem] text-purple-100">
+        <strong class="text-pink-400">🔔 鐘楼の仕様：</strong>鐘楼は建てただけでは戦闘になりません。先に建設だけ済ませておき、レーンAの武具・料理が整うまで鐘を鳴らさずに待機します。
+      </div>
+    </div>
+  </details>
+
+  <!-- フェーズ3：最終準備＆パドストー解放戦 -->
+  <details class="group bg-[#1c1334]/90 border border-purple-500/35 rounded-xl mb-3.5 shadow-glow-card overflow-hidden backdrop-blur-md">
+    <summary class="list-none py-3.5 px-4 cursor-pointer flex items-center justify-between gap-2.5 bg-gradient-to-br from-[#3b1970]/80 to-[#1e103d]/95 hover:from-[#4c1d95]/90 hover:to-[#2e165c]/95 group-open:border-b group-open:border-purple-400/30 select-none [&::-webkit-details-marker]:hidden transition-colors">
+      <div class="flex flex-col gap-1.5">
+        <span class="inline-block self-start bg-gradient-to-r from-amber-600 to-red-600 text-white font-extrabold text-[11px] tracking-wider py-0.5 px-2.5 rounded shadow-[0_0_10px_rgba(245,158,11,0.55)]">
+          PHASE 03 // 決戦
+        </span>
+        <span class="text-[1.04rem] font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
+          最終準備＆パドストー解放戦
+        </span>
+      </div>
+      <span class="text-sm text-purple-300 transition-transform duration-200 group-open:rotate-180 shrink-0">
+        ▼
+      </span>
+    </summary>
+
+    <div class="p-4">
+      <p class="text-xs text-purple-200 bg-purple-950/50 border border-purple-500/25 py-2 px-3 rounded-lg mt-0 mb-3">
+        レーンA（T2武具・料理）とフェーズ2（鐘楼建設）の両方が完了したら決戦に突入します。
+      </p>
+      <ul class="list-none p-0 m-0 divide-y divide-dashed divide-purple-500/25">
+        <li class="py-2.5 first:pt-1 flex items-start gap-3">
+          <input type="checkbox" id="t3-1" class="task-cb mt-0.5 w-5 h-5 shrink-0 accent-purple-400 cursor-pointer rounded">
+          <label for="t3-1" class="cursor-pointer select-none transition-opacity">
+            プレイヤー2人＋コンパニオン全員に料理3種を食べさせる（燻製肉 → 上等な肉シチュー → 肉シチュー）
+          </label>
+        </li>
+        <li class="py-2.5 last:pb-1 flex items-start gap-3">
+          <input type="checkbox" id="t3-2" class="task-cb mt-0.5 w-5 h-5 shrink-0 accent-purple-400 cursor-pointer rounded">
+          <label for="t3-2" class="cursor-pointer select-none transition-opacity">
+            任意のタイミングで<strong class="text-fuchsia-300">鐘を鳴らし</strong>、襲撃してくる衛兵隊・奪還隊を撃破する
+          </label>
+        </li>
+      </ul>
+      <div class="bg-gradient-to-br from-[#43147a]/50 to-[#230e44]/70 border-l-[3px] border-l-pink-500 py-2.5 px-3 rounded-r-lg mt-3 text-[0.85rem] text-purple-100">
+        <strong class="text-pink-400">🛡️ 防衛戦の立ち回り：</strong>コンパニオンは「追従」でまとめて動かし、接敵したら「攻撃」指示で前線を張らせます。プレイヤー2人は側面や後衛の弓兵を優先して潰すと安定します。
+      </div>
+    </div>
+  </details>
+
+  <!-- フェーズ4：木こりの採用と配置 -->
+  <details class="group bg-[#1c1334]/90 border border-purple-500/35 rounded-xl mb-3.5 shadow-glow-card overflow-hidden backdrop-blur-md">
+    <summary class="list-none py-3.5 px-4 cursor-pointer flex items-center justify-between gap-2.5 bg-gradient-to-br from-[#3b1970]/80 to-[#1e103d]/95 hover:from-[#4c1d95]/90 hover:to-[#2e165c]/95 group-open:border-b group-open:border-purple-400/30 select-none [&::-webkit-details-marker]:hidden transition-colors">
+      <div class="flex flex-col gap-1.5">
+        <span class="inline-block self-start bg-gradient-to-r from-emerald-600 to-violet-600 text-white font-extrabold text-[11px] tracking-wider py-0.5 px-2.5 rounded shadow-[0_0_10px_rgba(16,185,129,0.5)]">
+          PHASE 04 // GOAL
+        </span>
+        <span class="text-[1.04rem] font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
+          木こりの採用と拠点・採取キャンプ配置
+        </span>
+      </div>
+      <span class="text-sm text-purple-300 transition-transform duration-200 group-open:rotate-180 shrink-0">
+        ▼
+      </span>
+    </summary>
+
+    <div class="p-4">
+      <ul class="list-none p-0 m-0 divide-y divide-dashed divide-purple-500/25">
+        <li class="py-2.5 first:pt-1 flex items-start gap-3">
+          <input type="checkbox" id="t4-1" class="task-cb mt-0.5 w-5 h-5 shrink-0 accent-purple-400 cursor-pointer rounded">
+          <label for="t4-1" class="cursor-pointer select-none transition-opacity">
+            解放完了後のパドストーで<strong class="text-fuchsia-300">「木こり」</strong>の肩書きを持つ村人を名声で採用する
+          </label>
+        </li>
+        <li class="py-2.5 last:pb-1 flex items-start gap-3">
+          <input type="checkbox" id="t4-2" class="task-cb mt-0.5 w-5 h-5 shrink-0 accent-purple-400 cursor-pointer rounded">
+          <label for="t4-2" class="cursor-pointer select-none transition-opacity">
+            本拠地または森林近くの採取キャンプへ独立作業員として配置し、上位木材の研究・生産を開始する
+          </label>
+        </li>
+      </ul>
+      <div class="bg-gradient-to-br from-[#43147a]/50 to-[#230e44]/70 border-l-[3px] border-l-pink-500 py-2.5 px-3 rounded-r-lg mt-3 text-[0.85rem] text-purple-100">
+        <strong class="text-pink-400">🪓 採用後の活用：</strong>木こりを雇うことでロックされていた上位の木材関連研究がアンロックされます。森林エリアの街道沿いに置いた採取キャンプへ割り当てると木材供給が一気に安定します。
+      </div>
+    </div>
+  </details>
+
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const checkboxes = document.querySelectorAll('.task-cb');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const resetBtn = document.getElementById('resetBtn');
+
+    // ラベルの取り消し線スタイル切り替え
+    function applyLabelState(cb) {
+      const label = document.querySelector(`label[for="${cb.id}"]`);
+      if (!label) return;
+      if (cb.checked) {
+        label.classList.add('line-through', 'opacity-55', 'text-purple-300');
+      } else {
+        label.classList.remove('line-through', 'opacity-55', 'text-purple-300');
+      }
+    }
+
+    // 達成率ゲージ更新
+    function updateProgress() {
+      const total = checkboxes.length;
+      const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+      const pct = Math.round((checked / total) * 100);
+      progressBar.style.width = `${pct}%`;
+      progressText.textContent = `達成率: ${pct}% (${checked} / ${total})`;
+    }
+
+    // 保存状態の復元とイベント登録
+    checkboxes.forEach(cb => {
+      const storageKey = 'bellwright_purple_' + cb.id;
+      try {
+        if (localStorage.getItem(storageKey) === 'true') {
+          cb.checked = true;
+        }
+      } catch (e) {
+        console.error('Storage read error:', e);
+      }
+      applyLabelState(cb);
+
+      cb.addEventListener('change', () => {
+        applyLabelState(cb);
+        try {
+          localStorage.setItem(storageKey, cb.checked);
+        } catch (e) {
+          console.error('Storage write error:', e);
+        }
+        updateProgress();
+      });
+    });
+
+    // リセットボタン処理
+    resetBtn.addEventListener('click', () => {
+      checkboxes.forEach(cb => {
+        cb.checked = false;
+        applyLabelState(cb);
+        try {
+          localStorage.removeItem('bellwright_purple_' + cb.id);
+        } catch (e) {
+          console.error('Storage remove error:', e);
+        }
+      });
+      updateProgress();
+    });
+
+    updateProgress();
+  });
+</script>
+</body>
+</html>
