@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+  <title>Bellwright 能力・優先順位・施設 直結マップ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background-color: #0f1115;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* Excel風 固定ヘッダー */
+    .fixed-header-bar {
+      flex-shrink: 0;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px 8px 6px 8px;
+      background-color: #0f1115;
+      border-bottom: 1px solid #1e2430;
+      z-index: 30;
+    }
+
+    .col-header {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #f59e0b;
+      background-color: #181b22;
+      border: 1px solid #2a2f3d;
+      border-radius: 6px;
+      padding: 6px 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* スクロール領域 */
+    .scroll-container {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 6px 8px 24px 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* メイン3列グリッド */
+    .main-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      align-items: start;
+    }
+
+    .col-box {
+      background-color: #13161d;
+      border: 1px solid #1e2430;
+      border-radius: 8px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .col-1 {
+      grid-column: 1;
+    }
+
+    .right-area {
+      grid-column: 2 / 4;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .right-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      align-items: start;
+    }
+
+    /* 項目ボタン */
+    .item-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background-color: #181b22;
+      border: 1px solid #2a2f3d;
+      border-radius: 6px;
+      padding: 9px 6px;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.25;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    @media (max-width: 359px) {
+      .item-btn {
+        font-size: 13px;
+        padding: 8px 5px;
+      }
+    }
+
+    .item-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      color: #64748b;
+      transition: color 0.15s ease;
+    }
+
+    .item-label {
+      flex: 1;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    /* 選択中は関連外の項目を少し落ち着かせる */
+    .has-selection .item-btn:not(.active) {
+      opacity: 0.45;
+    }
+
+    /* 連動ハイライト状態 */
+    .item-btn.active {
+      opacity: 1;
+      background-color: rgba(245, 158, 11, 0.16);
+      border-color: #f59e0b;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
+    }
+
+    .item-btn.active svg {
+      color: #fbbf24;
+    }
+
+    /* 例外項目タップ時のみ表示される補足欄 */
+    #note-box {
+      display: none;
+      background-color: #181b22;
+      border: 1px solid #2a2f3d;
+      border-left: 4px solid #f59e0b;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #f8fafc;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    #note-box.visible {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 固定ヘッダー -->
+  <div class="fixed-header-bar">
+    <div class="col-header">施設・作業</div>
+    <div class="col-header">仕事の優先順位</div>
+    <div class="col-header">能力値（スキル）</div>
+  </div>
+
+  <!-- スクロール領域 -->
+  <div class="scroll-container" id="scrollContainer">
+    <div class="main-grid" id="mainGrid">
+      <!-- 1列目：施設・作業 -->
+      <div class="col-box col-1" id="col-facilities"></div>
+
+      <!-- 2・3列目＋その下の補足エリア -->
+      <div class="right-area">
+        <div class="right-columns">
+          <div class="col-box" id="col-priorities"></div>
+          <div class="col-box" id="col-skills"></div>
+        </div>
+
+        <!-- 例外時のみ表示される補足欄 -->
+        <div id="note-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ICONS = {
+      leaf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+      axe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 12-8.5 8.5a2.12 2.12 0 1 1-3-3L11 9"/><path d="M15 13 9 7l4-4 6 6h3a8 8 0 0 1-7 7z"/></svg>',
+      hammer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"/></svg>',
+      flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+      wheat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"/></svg>',
+      pot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/></svg>',
+      bow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+      paw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg>',
+      build: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>',
+      book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+      box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+      pickaxe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.531 12.469 6.619 20.38a1 1 0 1 1-3-3l7.912-7.912"/><path d="M15.686 4.314A12.5 12.5 0 0 0 5.461 2.958 1 1 0 0 0 5.58 4.71a22 22 0 0 1 6.318 3.393"/><path d="M17.7 3.7a1 1 0 0 0-1.4 0l-4.6 4.6a1 1 0 0 0 0 1.4l2.6 2.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4z"/><path d="M19.686 8.314a12.501 12.501 0 0 1 1.356 10.225 1 1 0 0 1-1.751-.119 22 22 0 0 0-3.393-6.319"/></svg>',
+      fish: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/></svg>',
+      meat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12.5" cy="11.5" r="2.5"/><path d="M12.5 2a9.5 9.5 0 0 0-9.5 9.5c0 5.25 4.25 9.5 9.5 9.5 2.76 0 5.25-1.18 7-3.06a2.5 2.5 0 0 0-.22-3.68l-1.35-1.13a2.5 2.5 0 0 1-.82-2.66l.44-1.54A5.5 5.5 0 0 0 12.5 2Z"/></svg>',
+      saw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6 4 4"/><path d="M18 10 7 21l-4-4L14 6l4-4 4 4-4 4Z"/></svg>'
+    };
+
+    const FACILITIES = [
+      { id: 'smelting', label: '溶鉱炉・炭焼き窯', icon: 'flame', prio: ['prio_smelt'], skill: 'skill_craft', note: '優先順位は『精錬』ですが、能力値と本は『制作』スキルです。' },
+      { id: 'woodcutting', label: '木こり場', icon: 'axe', prio: ['prio_woodcut'], skill: 'skill_harvest', note: '優先順位は『伐採』ですが、能力値と本は『収穫』スキルです。' },
+      { id: 'butchery', label: '解体', icon: 'meat', prio: ['prio_craft'], skill: 'skill_craft', note: '動物の解体は『狩猟』ではなく『制作』スキルです。' },
+      { id: 'threshing', label: '脱穀', icon: 'wheat', prio: ['prio_farm'], skill: 'skill_farm', note: '' },
+      { id: 'foraging', label: '採集小屋', icon: 'leaf', prio: ['prio_harvest'], skill: 'skill_harvest', note: '' },
+      { id: 'mining', label: '採掘場', icon: 'pickaxe', prio: ['prio_harvest'], skill: 'skill_harvest', note: '' },
+      { id: 'fishing', label: '釣り小屋', icon: 'fish', prio: ['prio_harvest'], skill: 'skill_harvest', note: '' },
+      { id: 'sawmill', label: '製材所', icon: 'saw', prio: ['prio_craft'], skill: 'skill_craft', note: '' },
+      { id: 'crafting_station', label: '作業台・鍛冶屋・織り機', icon: 'hammer', prio: ['prio_craft'], skill: 'skill_craft', note: '' },
+      { id: 'farming', label: '畑', icon: 'wheat', prio: ['prio_farm'], skill: 'skill_farm', note: '' },
+      { id: 'cooking', label: '焚き火・大鍋・燻製器・パン屋', icon: 'pot', prio: ['prio_cook'], skill: 'skill_cook', note: '' },
+      { id: 'hunting', label: '狩猟小屋・罠', icon: 'bow', prio: ['prio_hunt'], skill: 'skill_hunt', note: '狩猟小屋でのハンティングは『狩猟』に加え『弓術（弓スキル）』も必要です。解体は『制作』スキルです。' },
+      { id: 'livestock', label: '鶏小屋・家畜小屋', icon: 'paw', prio: ['prio_husbandry'], skill: 'skill_animal', note: '家畜の世話（餌・水・清掃）から搾乳・生産箱への収納までが『動物取扱』スキルです。生産箱から倉庫への運搬は『配達』、解体は『制作』スキルです。' },
+      { id: 'construction', label: '建設', icon: 'build', prio: ['prio_build'], skill: 'skill_labour', note: '能力値『労働』はスキル本がなく、建設作業でのみ成長します。資材運びは『配達』です。' },
+      { id: 'research', label: '研究台', icon: 'book', prio: ['prio_research'], skill: 'skill_research', note: '能力値『研究』はスキル本がなく、研究台での作業でのみ成長します。' },
+      { id: 'delivery', label: '倉庫・配達', icon: 'box', prio: ['prio_deliver'], skill: null, note: '『配達』には能力値もスキル本もありません。全村人共通の運搬作業です。' }
+    ];
+
+    const PRIORITIES = [
+      { id: 'prio_harvest', label: '収穫', icon: 'leaf', skill: 'skill_harvest', facs: ['foraging', 'mining', 'fishing'], note: '' },
+      { id: 'prio_woodcut', label: '伐採', icon: 'axe', skill: 'skill_harvest', facs: ['woodcutting'], note: '優先順位は『伐採』ですが、能力値と本は『収穫』スキルです。' },
+      { id: 'prio_craft', label: '制作', icon: 'hammer', skill: 'skill_craft', facs: ['butchery', 'sawmill', 'crafting_station'], note: '' },
+      { id: 'prio_smelt', label: '精錬', icon: 'flame', skill: 'skill_craft', facs: ['smelting'], note: '優先順位は『精錬』ですが、能力値と本は『制作』スキルです。' },
+      { id: 'prio_farm', label: '農業', icon: 'wheat', skill: 'skill_farm', facs: ['threshing', 'farming'], note: '' },
+      { id: 'prio_cook', label: '料理', icon: 'pot', skill: 'skill_cook', facs: ['cooking'], note: '' },
+      { id: 'prio_hunt', label: '狩猟', icon: 'bow', skill: 'skill_hunt', facs: ['hunting'], note: '狩猟小屋でのハンティングは『狩猟』に加え『弓術（弓スキル）』も必要です。解体は『制作』スキルです。' },
+      { id: 'prio_husbandry', label: '畜産', icon: 'paw', skill: 'skill_animal', facs: ['livestock'], note: '家畜の世話（餌・水・清掃）から搾乳・生産箱への収納までが『動物取扱』スキルです。生産箱から倉庫への運搬は『配達』、解体は『制作』スキルです。' },
+      { id: 'prio_build', label: '建設', icon: 'build', skill: 'skill_labour', facs: ['construction'], note: '能力値『労働』はスキル本がなく、建設作業でのみ成長します。資材運びは『配達』です。' },
+      { id: 'prio_research', label: '研究', icon: 'book', skill: 'skill_research', facs: ['research'], note: '能力値『研究』はスキル本がなく、研究台での作業でのみ成長します。' },
+      { id: 'prio_deliver', label: '配達', icon: 'box', skill: null, facs: ['delivery'], note: '『配達』には能力値もスキル本もありません。全村人共通の運搬作業です。' }
+    ];
+
+    const SKILLS = [
+      { id: 'skill_harvest', label: '収穫', icon: 'leaf', prios: ['prio_harvest', 'prio_woodcut'], facs: ['woodcutting', 'foraging', 'mining', 'fishing'], note: '能力値『収穫』は採集・採掘・釣りに加え、優先順位『伐採（木こり場）』も含みます。' },
+      { id: 'skill_craft', label: '制作', icon: 'hammer', prios: ['prio_craft', 'prio_smelt'], facs: ['smelting', 'butchery', 'sawmill', 'crafting_station'], note: '能力値『制作』は工作・鍛冶に加え、優先順位『精錬』や『解体』も含みます。' },
+      { id: 'skill_farm', label: '農業', icon: 'wheat', prios: ['prio_farm'], facs: ['threshing', 'farming'], note: '' },
+      { id: 'skill_cook', label: '料理', icon: 'pot', prios: ['prio_cook'], facs: ['cooking'], note: '' },
+      { id: 'skill_hunt', label: '狩猟', icon: 'bow', prios: ['prio_hunt'], facs: ['hunting'], note: '狩猟小屋でのハンティングは『狩猟』に加え『弓術（弓スキル）』も必要です。解体は『制作』スキルです。' },
+      { id: 'skill_animal', label: '動物取扱', icon: 'paw', prios: ['prio_husbandry'], facs: ['livestock'], note: '家畜の世話（餌・水・清掃）から搾乳・生産箱への収納までが『動物取扱』スキルです。生産箱から倉庫への運搬は『配達』、解体は『制作』スキルです。' },
+      { id: 'skill_labour', label: '労働', icon: 'build', prios: ['prio_build'], facs: ['construction'], note: '能力値『労働』はスキル本がなく、建設作業でのみ成長します。資材運びは『配達』です。' },
+      { id: 'skill_research', label: '研究', icon: 'book', prios: ['prio_research'], facs: ['research'], note: '能力値『研究』はスキル本がなく、研究台での作業でのみ成長します。' }
+    ];
+
+    const mainGrid = document.getElementById('mainGrid');
+    const colFacilities = document.getElementById('col-facilities');
+    const colPriorities = document.getElementById('col-priorities');
+    const colSkills = document.getElementById('col-skills');
+    const noteBox = document.getElementById('note-box');
+    const scrollContainer = document.getElementById('scrollContainer');
+
+    let currentSelectedKey = null;
+
+    function createButton(item, type) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'item-btn';
+      btn.dataset.id = item.id;
+      btn.dataset.type = type;
+      btn.innerHTML = `${ICONS[item.icon]}<span class="item-label">${item.label}</span>`;
+      btn.addEventListener('click', () => handleSelect(type, item.id));
+      return btn;
+    }
+
+    FACILITIES.forEach(f => colFacilities.appendChild(createButton(f, 'facility')));
+    PRIORITIES.forEach(p => colPriorities.appendChild(createButton(p, 'priority')));
+    SKILLS.forEach(s => colSkills.appendChild(createButton(s, 'skill')));
+
+    function clearSelection() {
+      currentSelectedKey = null;
+      mainGrid.classList.remove('has-selection');
+      document.querySelectorAll('.item-btn').forEach(b => b.classList.remove('active'));
+      noteBox.classList.remove('visible');
+      noteBox.textContent = '';
+    }
+
+    function ensureInViewIfClipped(el) {
+      if (!el) return;
+      const containerRect = scrollContainer.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      if (elRect.top < containerRect.top || elRect.bottom > containerRect.bottom) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function handleSelect(type, id) {
+      const key = `${type}:${id}`;
+      if (currentSelectedKey === key) {
+        clearSelection();
+        return;
+      }
+
+      currentSelectedKey = key;
+      mainGrid.classList.add('has-selection');
+      document.querySelectorAll('.item-btn').forEach(b => b.classList.remove('active'));
+
+      const activeIds = new Set();
+      let noteText = '';
+      let firstLinkedFacId = null;
+
+      if (type === 'facility') {
+        const f = FACILITIES.find(x => x.id === id);
+        if (!f) return;
+        activeIds.add(f.id);
+        f.prio.forEach(pid => activeIds.add(pid));
+        if (f.skill) activeIds.add(f.skill);
+        noteText = f.note;
+      } else if (type === 'priority') {
+        const p = PRIORITIES.find(x => x.id === id);
+        if (!p) return;
+        activeIds.add(p.id);
+        if (p.skill) activeIds.add(p.skill);
+        p.facs.forEach(fid => activeIds.add(fid));
+        firstLinkedFacId = p.facs[0];
+        noteText = p.note;
+      } else if (type === 'skill') {
+        const s = SKILLS.find(x => x.id === id);
+        if (!s) return;
+        activeIds.add(s.id);
+        s.prios.forEach(pid => activeIds.add(pid));
+        s.facs.forEach(fid => activeIds.add(fid));
+        firstLinkedFacId = s.facs[0];
+        noteText = s.note;
+      }
+
+      activeIds.forEach(aid => {
+        const el = document.querySelector(`.item-btn[data-id="${aid}"]`);
+        if (el) el.classList.add('active');
+      });
+
+      if (noteText) {
+        noteBox.textContent = noteText;
+        noteBox.classList.add('visible');
+      } else {
+        noteBox.classList.remove('visible');
+        noteBox.textContent = '';
+      }
+
+      requestAnimationFrame(() => {
+        if (firstLinkedFacId) {
+          ensureInViewIfClipped(document.querySelector(`.item-btn[data-id="${firstLinkedFacId}"]`));
+        }
+        if (noteText) {
+          ensureInViewIfClipped(noteBox);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
