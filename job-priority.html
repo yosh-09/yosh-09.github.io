@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+  <title>Bellwright 仕事の優先度プランナー</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: linear-gradient(160deg, #0a101d 0%, #0d1626 55%, #101a2c 100%);
+      color: #dbe4f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* 全体レイアウト：左アイコンレール＋右優先度、1行に収める（横スクロールなし） */
+    .layout {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 12px;
+      align-items: flex-start;
+    }
+
+    /* パネル共通：ゲーム画面風の半透明ダーク */
+    .panel {
+      background-color: rgba(13, 21, 36, 0.93);
+      border: 1px solid #2b3a55;
+      border-radius: 4px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #8fa3c4;
+      background-color: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid #2b3a55;
+      white-space: nowrap;
+    }
+
+    /* 左：能力値レール（アイコンのみ、約54px幅） */
+    .skills-panel {
+      flex: 0 0 54px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .skills-panel .panel-header {
+      padding: 6px 2px;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .skill-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .skill-row {
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 7px 0;
+      background: none;
+      border: none;
+      border-bottom: 1px solid rgba(43, 58, 85, 0.55);
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .skill-row:last-child {
+      border-bottom: none;
+    }
+
+    .skill-row svg {
+      width: 30px;
+      height: 30px;
+      max-width: 100%;
+      flex-shrink: 0;
+      color: #7d8aa5;
+      transition: color 0.15s ease;
+    }
+
+    /* 選択中は光っていない能力値を落とす */
+    .has-selection .skill-row:not(.lit) {
+      opacity: 0.45;
+    }
+
+    .skill-row.lit {
+      opacity: 1;
+      background-color: rgba(245, 158, 11, 0.14);
+      box-shadow: inset 2px 0 0 #f59e0b;
+    }
+
+    .skill-row.lit svg {
+      color: #fbbf24;
+    }
+
+    /* 戦闘セクション区切り：細線＋中央の菱形（ゲームのパネル区切り風） */
+    .combat-divider {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 9px 8px;
+      border-bottom: 1px solid rgba(43, 58, 85, 0.55);
+    }
+
+    .combat-divider::before,
+    .combat-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background-color: #46618c;
+    }
+
+    .combat-divider span {
+      display: block;
+      width: 6px;
+      height: 6px;
+      background-color: #46618c;
+      transform: rotate(45deg);
+    }
+
+    /* 戦闘セクション：行を戦闘ブロックとして見せる共通の左ライン */
+    .skill-row.combat-row {
+      box-shadow: inset 2px 0 0 rgba(70, 97, 140, 0.55);
+    }
+
+    .skill-row.combat-row.lit {
+      box-shadow: inset 2px 0 0 #f59e0b;
+    }
+
+    /* 右カラム：仕事の優先度＋施設を縦に積む */
+    .right-column {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 右：仕事の優先度パネル（13列を残り幅に均等配置、高さは中身ぴったり） */
+    .jobs-panel {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .jobs-table {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(13, minmax(0, 1fr));
+      gap: 3px;
+      padding: 6px;
+    }
+
+    .job-col {
+      touch-action: manipulation;
+      min-width: 0;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    /* 列タイル：アイコンのみ（ゲームのアイコン列ヘッダー風）。タイル自体が光る */
+    .job-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 0 1px;
+      background-color: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(43, 58, 85, 0.7);
+      border-radius: 3px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .job-head svg {
+      width: 28px;
+      height: 28px;
+      max-width: 100%;
+      color: #8494b0;
+      transition: color 0.15s ease;
+    }
+
+    /* 選択中は光っていない列を落とす */
+    .has-selection .job-col:not(.lit) {
+      opacity: 0.42;
+    }
+
+    /* ハイライト状態：タイル自体がアンバーに光る */
+    .job-col.lit {
+      opacity: 1;
+    }
+
+    .job-col.lit .job-head {
+      background-color: rgba(245, 158, 11, 0.22);
+      border-color: #f59e0b;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35), inset 0 0 8px rgba(245, 158, 11, 0.25);
+    }
+
+    .job-col.lit .job-head svg {
+      color: #fbbf24;
+    }
+
+    /* 施設パネル：逆引きも可能（タップで選択）。優先度が光ると連鎖して光る */
+    .facilities-panel {
+      width: 100%;
+    }
+
+    .facilities-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px;
+    }
+
+    @media (min-width: 560px) {
+      .facilities-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 820px) {
+      .facilities-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .facility-chip {
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(43, 58, 85, 0.7);
+      border-radius: 4px;
+      padding: 6px;
+      font: inherit;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #8fa3c4;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    /* 選択中は光っていない施設を落とす */
+    .has-selection .facility-chip:not(.lit) {
+      opacity: 0.42;
+    }
+
+    .facility-chip.lit {
+      opacity: 1;
+      background-color: rgba(245, 158, 11, 0.18);
+      border-color: #f59e0b;
+      color: #fbbf24;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.3), inset 0 0 6px rgba(245, 158, 11, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="layout" id="layout">
+    <!-- 左：能力値（アイコンのみ） -->
+    <div class="panel skills-panel">
+      <div class="panel-header">能力値</div>
+      <div class="skill-list" id="skillList"></div>
+    </div>
+
+    <!-- 右カラム：仕事の優先度＋施設 -->
+    <div class="right-column">
+      <!-- 仕事の優先度（アイコン列×13） -->
+      <div class="panel jobs-panel">
+        <div class="panel-header">仕事の優先度 ▾</div>
+        <div class="jobs-table" id="jobsTable"></div>
+      </div>
+
+      <!-- 施設：優先度が光ると連鎖して光る。タップで逆引き（施設→優先度→能力値）も可能 -->
+      <div class="panel facilities-panel">
+        <div class="panel-header">施設</div>
+        <div class="facilities-grid" id="facilitiesGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ICONS = {
+      cherries: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.6 4.8 13 5.4 9.3 14.2 7.7 13.4Z"/><path d="M12.2 4.6 13.6 5 16.9 13.6 15.3 14.3Z"/><path d="M12.2 5.4C13 2.6 15.6 1.1 18.8 1.5 18.5 4.5 16.6 6.4 13.8 6.6 13.2 6.6 12.6 6.4 12.1 6.1Z"/><circle cx="7.9" cy="16.6" r="3.8"/><circle cx="16.1" cy="16" r="3.8"/></svg>',
+      axe: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.2 6.6 14.6 2.2C17.5 3.4 20 3.6 22.2 3.3 21.9 6.9 20.4 10.1 17.4 12.2L14.9 9.7 12.6 11.9Z"/><path d="M13.6 8.6 15.4 10.4 6.8 20.4 5 18.6Z"/></svg>',
+      anvil: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M1.9 5.1 5.5 1.5 8.5 4.5 4.9 8.1Z"/><path d="M5.9 6.2 7.5 4.7 13.7 10.9 12.1 12.4Z"/><path d="M2.8 9.4h11.9c2.7 0 5.2.9 6.9 2.5-2 .9-4.2 1.1-6 .6v1.4c0 1.7-.9 2.9-2.2 3.4l1.2 3.4H9.5l1.2-3.4C9.4 16.8 8.5 15.6 8.5 13.9v-1.7H2.8Z"/><rect x="5.7" y="20.5" width="12.6" height="1.7"/></svg>',
+      crucible: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.9" y="2.6" width="14.2" height="1.6" rx="0.8"/><path d="M5.4 4.2h13.2L17.4 13.6H6.6Z"/><rect x="6.9" y="13.6" width="1.9" height="2.9"/><rect x="15.2" y="13.6" width="1.9" height="2.9"/><path d="M12 22c-1.9-1.1-2.6-2.9-1.8-4.8.4.7 1 1.2 1.8 1.4-.1-1.3.4-2.6 1.3-3.7 1.8 1.7 2.2 4 .9 5.9-.5.7-1.2 1.1-2.2 1.2Z"/></svg>',
+      sprout: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.6" y="11" width="1.9" height="10.4"/><path d="M7.5 13.6C4.5 13.5 2.7 11.9 2.3 8.9 5.3 9.1 7.2 10.8 7.5 13.6Z"/><path d="M7.5 11.4C7.8 8.6 9.6 7 12.5 6.6 12.2 9.5 10.4 11.2 7.5 11.4Z"/><path d="M15.1 2.7h5.8l-.7 4.5-3.9-1.7Z"/><path d="M17.5 5.9l1.6.8-4.2 14.2-1.6-.8Z"/></svg>',
+      bowl: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.4 10.9C6.2 9.4 6.2 7.5 7.4 5.5 8.6 7.5 8.6 9.4 7.4 10.9Z"/><path d="M12 11.2C10.7 9.5 10.7 7.3 12 5 13.3 7.3 13.3 9.5 12 11.2Z"/><path d="M16.6 10.9C15.4 9.4 15.4 7.5 16.6 5.5 17.8 7.5 17.8 9.4 16.6 10.9Z"/><rect x="2.7" y="12.3" width="18.6" height="1.9"/><path d="M3.6 14.2h16.8c-.6 4.1-3.9 7-8.4 7s-7.8-2.9-8.4-7Z"/></svg>',
+      bowarrow: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.2 1.8C5.7 6.7 5.7 17.3 9.2 22.2h2.1C8.3 17.3 8.3 6.7 11.3 1.8Z"/><rect x="9.9" y="2.2" width="1" height="19.6"/><path d="M5.1 18.5 16.9 6.7l1.2 1.2L6.3 19.7Z"/><path d="M21.3 2.7 15.1 4.3 19.7 8.9Z"/><path d="M3 16.8l3.6.6L3.6 20.8Z"/></svg>',
+      rabbit: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.9 9.3C10.1 6.5 10.2 3.7 11.3 1.8 12.4 3 13 5.2 12.9 7.7 13.5 5.5 14.5 3.9 15.7 3.1 16.3 4.7 16 6.9 15.1 8.7 16.9 9.5 18.3 11.1 19 12.9 20 14.1 20.6 15.7 20.6 17.3 20.6 19.5 19.1 21.1 16.9 21.1H8.7l.8-2.4C7.7 17.8 6.6 16 6.7 13.7 6.8 11.3 8.5 9.7 10.9 9.3Z"/></svg>',
+      mallet: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 1.7 21.5 6.5 19.7 11.1 11.2 6.3Z"/><path d="M13.9 6.4l1.8 1.8L7.3 20 5.5 18.2Z"/></svg>',
+      scroll: '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 3h8.6L18.5 5.9v13.6c0 .8-.7 1.5-1.5 1.5H7c-.8 0-1.5-.7-1.5-1.5V4.5C5.5 3.7 6.2 3 7 3Zm1.3 7.4h7.4v1.7H8.3Zm0 3.5h7.4v1.7H8.3Zm0 3.5h4.6v1.7H8.3Z"/></svg>',
+      chest: '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5 4.8h14c.6 0 1 .4 1 1V19c0 .6-.4 1-1 1H5c-.6 0-1-.4-1-1V5.8c0-.6.4-1 1-1Zm-.9 4.5h15.8v1.6H4.1Zm2.6 2.4h1.4v6.9H6.7Zm9.9 0h1.4v6.9h-1.4Z"/><rect x="10.5" y="8.3" width="3" height="3.9" rx="0.6"/></svg>',
+      cart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.2 6.2h16.6l-2.1 6.2H5.4Z"/><path d="M5.4 12.4 2 16.9l1.7 1.2 3.4-4.5Z"/><rect x="8.3" y="12.4" width="1.8" height="4.4"/><path d="M15.9 12.4h1.9l.7 2.9h-2.2Z"/><circle cx="17.4" cy="17.9" r="2.9"/></svg>',
+      fist: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 21.5C4.6 20 4 18 4 15.6V11c0-1.1.7-1.9 1.7-2.1V6.8c0-1.1.8-1.9 1.8-1.9V4c0-1.2.9-2 2.1-2 1.1 0 2 .9 2 2v-.4c0-1.1.9-1.9 2-1.9 1.1 0 2 .8 2 1.9v.8c.1-1 1-1.7 2-1.6 1.1.1 1.9 1 1.8 2.1l-.2 8.1c-.2 5-3.1 8.6-7.8 8.9-2.2.1-4.2 0-5.4-.4Z"/></svg>',
+      running: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="15.6" cy="3.8" r="2.1"/><path d="M13.2 6.4l2.6-.5-1.2 6.6-2.8-.5Z"/><path d="M13.9 6.9l4.9 2.3 2.5-1.2.7 2.4-3.4 2L13.2 9.3Z"/><path d="M13.4 7.7 9.4 9.4 6.2 8.1l-.6 2.5 4 1.5 4.5-2.2Z"/><path d="M13.3 11.9l3.3 3.4-.3 5.2 3 .2.1 1.2-5.9-.3-.1-5.4-2-2.9Z"/><path d="M12.1 11.9 8.9 15.7l-3.7.6-.2 3 1.3.1.3-1.8 3.3-.4 3.6-3.6Z"/></svg>',
+      sword: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.9 13.9 18.9 3.9c.9-.8 2-1.2 3-1.2 0 1-.4 2.1-1.2 3L10.7 15.7Z"/><path d="M7.3 12.3l1.6-.8 3.4 3.4-1.6.8Z"/><path d="M8.9 15.3l-1.6-1.6-3.4 4.6 1.9 1.3Z"/><circle cx="3.6" cy="20.3" r="1.6"/></svg>',
+      spear: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.2 20.8 14.9 9.1l1.6 1.6L4.8 22.4Z"/><path d="M14.2 10.8C15.6 6.4 18 3.9 21.9 2.4 21.3 6.9 19.6 10.3 16.6 12.6 15.7 13.3 14.5 12.4 14.2 10.8Z"/></svg>',
+      shield: '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2.8l7.2 2.4v5.6c0 4.8-3 8.4-7.2 10.6C7.8 19.2 4.8 15.6 4.8 10.8V5.2Zm-1.1 3.5v4.1H6.8v2h4.1v5.5c.4.2.7.4 1.1.6.4-.2.7-.4 1.1-.6v-5.5h4.1v-2h-4.1V6.3c-.4-.1-.7-.3-1.1-.4-.4.1-.7.3-1.1.4Z"/></svg>'
+    };
+
+    // 能力値 → 対応する仕事の優先度（ability-map の対応データ）
+    const SKILLS = [
+      { id: 'harvest', label: '収穫', icon: 'cherries', jobs: ['harvest', 'woodcut'] },
+      { id: 'farm', label: '農業', icon: 'sprout', jobs: ['farm'] },
+      { id: 'animal', label: '家畜扱い', icon: 'rabbit', jobs: ['husbandry', 'hunt'] },
+      { id: 'cook', label: '料理', icon: 'bowl', jobs: ['cook'] },
+      { id: 'craft', label: '制作', icon: 'anvil', jobs: ['craft', 'smelt'] },
+      { id: 'research', label: '研究', icon: 'scroll', jobs: ['research'] },
+      { id: 'labour', label: '労働者', icon: 'mallet', jobs: ['build'] }
+    ];
+
+    // 戦闘セクション：近接6行で1グループ＋弓術は独立ユニット
+    // 近接（筋力〜盾）はキャラバン運搬と護衛に、弓術は狩猟・キャラバン運搬・護衛に引き当たる
+    const MELEE = { id: 'melee', label: '近接戦闘', jobs: ['cart', 'guard'] };
+    const MELEE_ROWS = [
+      { label: '筋力', icon: 'fist' },
+      { label: '敏捷', icon: 'running' },
+      { label: '片手武器', icon: 'sword' },
+      { label: '両手武器', icon: 'axe' },
+      { label: '長柄武器', icon: 'spear' },
+      { label: '盾', icon: 'shield' }
+    ];
+    const ARCHERY = { id: 'archery', label: '弓術', icon: 'bowarrow', jobs: ['hunt', 'cart', 'guard'] };
+
+    // ハイライト計算に使う全能力値（仕事系＋近接グループ＋弓術）
+    const ALL_SKILLS = SKILLS.concat([MELEE, ARCHERY]);
+
+    // 仕事の優先度 → 引き当たる能力値（配達は対応スキルなし＝空）
+    const JOBS = [
+      { id: 'craft', label: '制作', icon: 'anvil', skills: ['craft'] },
+      { id: 'smelt', label: '精錬', icon: 'crucible', skills: ['craft'] },
+      { id: 'harvest', label: '収穫', icon: 'cherries', skills: ['harvest'] },
+      { id: 'farm', label: '農業', icon: 'sprout', skills: ['farm'] },
+      { id: 'woodcut', label: '伐採', icon: 'axe', skills: ['harvest'] },
+      { id: 'deliver', label: '配達', icon: 'chest', skills: [] },
+      { id: 'cook', label: '料理', icon: 'bowl', skills: ['cook'] },
+      { id: 'hunt', label: '狩猟', icon: 'bowarrow', skills: ['animal', 'archery'] },
+      { id: 'build', label: '建設', icon: 'mallet', skills: ['labour'] },
+      { id: 'husbandry', label: '畜産', icon: 'rabbit', skills: ['animal'] },
+      { id: 'research', label: '研究', icon: 'scroll', skills: ['research'] },
+      { id: 'cart', label: '荷車', icon: 'cart', skills: ['melee', 'archery'] },
+      { id: 'guard', label: '護衛', icon: 'shield', skills: ['melee', 'archery'] }
+    ];
+
+    // 施設 → 対応する仕事の優先度（ability-map の対応データ）。タップで逆引きも可能
+    const FACILITIES = [
+      { label: '溶鉱炉・炭焼き窯', jobs: ['smelt'] },
+      { label: '木こり場', jobs: ['woodcut'] },
+      { label: '解体', jobs: ['craft'] },
+      { label: '脱穀', jobs: ['farm'] },
+      { label: '採集小屋', jobs: ['harvest'] },
+      { label: '採掘場', jobs: ['harvest'] },
+      { label: '釣り小屋', jobs: ['harvest'] },
+      { label: '製材所', jobs: ['craft'] },
+      { label: '作業台・鍛冶屋・織り機', jobs: ['craft'] },
+      { label: '畑', jobs: ['farm'] },
+      { label: '焚き火・大鍋・燻製器・パン屋', jobs: ['cook'] },
+      { label: '狩猟小屋・罠', jobs: ['hunt'] },
+      { label: '鶏小屋・家畜小屋', jobs: ['husbandry'] },
+      { label: '建設', jobs: ['build'] },
+      { label: '研究台', jobs: ['research'] },
+      { label: '倉庫・配達', jobs: ['deliver'] },
+      { label: 'キャラバン', jobs: ['cart', 'guard'] }
+    ];
+
+    const layout = document.getElementById('layout');
+    const skillList = document.getElementById('skillList');
+    const jobsTable = document.getElementById('jobsTable');
+    const facilitiesGrid = document.getElementById('facilitiesGrid');
+
+    // 単一選択モデル：能力値・優先順位・施設を通して同時に光る選択は1つだけ
+    let selection = null; // { kind: 'skill' | 'job', id: string } | { kind: 'facility', id: number(index) }
+
+    const skillEls = {};
+    SKILLS.forEach(s => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'skill-row';
+      btn.dataset.id = s.id;
+      btn.setAttribute('aria-label', s.label);
+      btn.innerHTML = ICONS[s.icon];
+      btn.addEventListener('click', () => toggleSkill(s.id));
+      skillList.appendChild(btn);
+      skillEls[s.id] = btn;
+    });
+
+    // 戦闘セクション：区切り線＋近接6行（グループ）＋弓術1行（独立ユニット）
+    const divider = document.createElement('div');
+    divider.className = 'combat-divider';
+    divider.innerHTML = '<span></span>';
+    skillList.appendChild(divider);
+
+    const meleeBtns = [];
+    MELEE_ROWS.forEach(r => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'skill-row combat-row';
+      btn.dataset.id = MELEE.id;
+      btn.setAttribute('aria-label', r.label);
+      btn.innerHTML = ICONS[r.icon];
+      btn.addEventListener('click', () => toggleSkill(MELEE.id));
+      skillList.appendChild(btn);
+      meleeBtns.push(btn);
+    });
+    skillEls[MELEE.id] = meleeBtns;
+
+    const archeryBtn = document.createElement('button');
+    archeryBtn.type = 'button';
+    archeryBtn.className = 'skill-row combat-row';
+    archeryBtn.dataset.id = ARCHERY.id;
+    archeryBtn.setAttribute('aria-label', ARCHERY.label);
+    archeryBtn.innerHTML = ICONS[ARCHERY.icon];
+    archeryBtn.addEventListener('click', () => toggleSkill(ARCHERY.id));
+    skillList.appendChild(archeryBtn);
+    skillEls[ARCHERY.id] = archeryBtn;
+
+    const jobEls = {};
+    JOBS.forEach(j => {
+      const col = document.createElement('div');
+      col.className = 'job-col';
+      col.dataset.id = j.id;
+      col.setAttribute('role', 'button');
+      col.setAttribute('aria-label', j.label);
+      col.innerHTML = `<div class="job-head">${ICONS[j.icon]}</div>`;
+      col.addEventListener('click', () => toggleJob(j.id));
+      jobsTable.appendChild(col);
+      jobEls[j.id] = col;
+    });
+
+    // 施設チップ：ボタン。タップで逆引き（施設→優先度→能力値）。光るかどうかは updateHighlights で決まる
+    const facilityEls = [];
+    FACILITIES.forEach((f, i) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'facility-chip';
+      chip.textContent = f.label;
+      chip.setAttribute('aria-label', f.label);
+      chip.addEventListener('click', () => toggleFacility(i));
+      facilitiesGrid.appendChild(chip);
+      facilityEls.push(chip);
+    });
+
+    function toggleSkill(id) {
+      // 同じものを再タップで解除、それ以外は前の選択を置き換える
+      if (selection && selection.kind === 'skill' && selection.id === id) selection = null;
+      else selection = { kind: 'skill', id };
+      updateHighlights();
+    }
+
+    function toggleJob(id) {
+      if (selection && selection.kind === 'job' && selection.id === id) selection = null;
+      else selection = { kind: 'job', id };
+      updateHighlights();
+    }
+
+    function toggleFacility(index) {
+      if (selection && selection.kind === 'facility' && selection.id === index) selection = null;
+      else selection = { kind: 'facility', id: index };
+      updateHighlights();
+    }
+
+    function updateHighlights() {
+      const litSkills = new Set();
+      const litJobs = new Set();
+
+      if (selection && selection.kind === 'skill') {
+        // 光る能力値 = 選択した能力値、光る優先順位 = その対応先
+        litSkills.add(selection.id);
+        const s = ALL_SKILLS.find(x => x.id === selection.id);
+        if (s) s.jobs.forEach(jid => litJobs.add(jid));
+      } else if (selection && selection.kind === 'job') {
+        // 光る優先順位 = 選択した優先順位、光る能力値 = その引き当て先
+        litJobs.add(selection.id);
+        const j = JOBS.find(x => x.id === selection.id);
+        if (j) j.skills.forEach(sid => litSkills.add(sid));
+      } else if (selection && selection.kind === 'facility') {
+        // 逆引き：光る優先順位 = 選択した施設の対応先、光る能力値 = その優先順位の引き当て先
+        const f = FACILITIES[selection.id];
+        if (f) f.jobs.forEach(jid => {
+          litJobs.add(jid);
+          const j = JOBS.find(x => x.id === jid);
+          if (j) j.skills.forEach(sid => litSkills.add(sid));
+        });
+      }
+
+      layout.classList.toggle('has-selection', !!selection);
+      ALL_SKILLS.forEach(s => {
+        const els = skillEls[s.id];
+        const targets = Array.isArray(els) ? els : [els];
+        targets.forEach(el => el.classList.toggle('lit', litSkills.has(s.id)));
+      });
+      JOBS.forEach(j => jobEls[j.id].classList.toggle('lit', litJobs.has(j.id)));
+      // 施設は連鎖の結果：対応する優先順位のいずれかが光っていれば施設も光る
+      // （施設を選択した場合も、その対応先の優先順位が光るため施設自身が光る）
+      FACILITIES.forEach((f, i) => facilityEls[i].classList.toggle('lit', f.jobs.some(jid => litJobs.has(jid))));
+    }
+  </script>
+</body>
+</html>
